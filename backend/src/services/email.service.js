@@ -2,7 +2,9 @@
  * email.service.js
  * Sends emails. Right now it sends one kind: the 6-digit sign-up code.
  *
- * Needs SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and EMAIL_FROM in .env.
+ * Two ways to send, the first one found is used:
+ *   1. Brevo web service (BREVO_API_KEY + EMAIL_FROM). Works on Render's free plan, which blocks Gmail's mail ports.
+ *   2. SMTP (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS + EMAIL_FROM), for example Gmail on your own computer.
  * While you are developing and have not set SMTP up, the email is printed in
  * the terminal instead of being sent (this only works when NODE_ENV is not
  * "production").
@@ -25,7 +27,31 @@ function getTransporter() {
   return transporter;
 }
 
+/** "Camel Draft <me@gmail.com>" or "me@gmail.com" -> { name, email } */
+function parseFrom(from) {
+  const m = /^\s*(?:"?([^"<]*?)"?\s*)?<([^>]+)>\s*$/.exec(from || '');
+  return m ? { name: (m[1] || 'Camel Draft').trim() || 'Camel Draft', email: m[2].trim() } : { name: 'Camel Draft', email: String(from || '').trim() };
+}
+
+async function sendWithBrevo(to, subject, text) {
+  const sender = parseFrom(process.env.EMAIL_FROM || process.env.SMTP_USER);
+  const res = await fetch(process.env.BREVO_API_URL || 'https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ sender, to: [{ email: to }], subject, textContent: text }),
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!res.ok) throw new Error(`Brevo answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
+}
+
 async function sendEmail(to, subject, text) {
+  if (process.env.BREVO_API_KEY) {
+    try { await sendWithBrevo(to, subject, text); return; }
+    catch (err) {
+      console.error('Email error:', err.message);
+      throw new AppError('We could not send the email. Check the address and try again.', 502);
+    }
+  }
   const t = getTransporter();
   if (!t) {
     if (process.env.NODE_ENV === 'production') throw new AppError('Email is not set up. Please try again later.', 500);
@@ -49,4 +75,4 @@ async function sendCodeEmail(to, code, minutes) {
   );
 }
 
-module.exports = { sendEmail, sendCodeEmail };
+module.exports = { sendEmail, sendCodeEmail, parseFrom };
