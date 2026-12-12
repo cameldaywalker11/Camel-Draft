@@ -17,6 +17,8 @@ const { startScheduler } = require('./src/services/promotion.service');
 const { startEventScheduler } = require('./src/services/event.service');
 
 const app = express();
+// Behind Render's proxy: trust the first proxy so each player is told apart by their real address (rate limiting).
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
 
 // ---------- Security headers ----------
