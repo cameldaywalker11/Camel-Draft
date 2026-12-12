@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Camel Draft | Ghanaian Draughts</title>
+<meta name="description" content="Camel Draft is Ghanaian draughts on a 10 x 10 board, made to be fun, with free gifts for players.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<div class="site">
+  <header>
+    <div class="brand"><span class="mark"></span><span>Camel Draft</span></div>
+    <nav aria-label="Main">
+      <a href="#rules">Rules</a>
+      <a href="pages/login.html">Log in</a>
+      <a class="btn primary" href="pages/signup.html">Sign up</a>
+    </nav>
+  </header>
+
+  <section class="hero" aria-labelledby="h1">
+    <div>
+      <p class="eyebrow">Ghanaian draughts &middot; 10 &times; 10 board</p>
+      <h1 id="h1">The draught we grew up with, <em>made fun again</em>.</h1>
+      <p class="lead">Most draughts games online were made by people who have never played it our way. Camel Draft follows the Ghanaian rules, and we give free gifts to our players.</p>
+      <div class="cta">
+        <a class="btn primary lg" href="pages/signup.html">Create a free account</a>
+        <a class="btn lg" href="pages/login.html">Log in</a>
+      </div>
+    </div>
+    <div class="frame" aria-hidden="true">
+      <div class="board"><div class="layer" id="demoPieces"></div></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="why">
+    <h2 id="why">What we are about</h2>
+    <p class="sub">We built Camel Draft for people who love the game.</p>
+    <div class="promise">
+      <div><h3>Made to be fun</h3><p>Quick games, a clean board and moves that feel right. Sit down, play, and enjoy it.</p></div>
+      <div><h3>Free gifts</h3><p>We want players to feel rewarded for showing up. We give free gifts to our players, so sign up and be part of it.</p></div>
+      <div><h3>Our rules</h3><p>Men capture backwards, kings fly, and you choose your capture. The game follows the way it is played here.</p></div>
+    </div>
+  </section>
+
+  <section class="section" id="rules" aria-labelledby="rulesh">
+    <h2 id="rulesh">How the game is played</h2>
+    <p class="sub">Two players. One plays Blue, the other Yellow. Each side starts with 20 pieces on the dark squares.</p>
+    <ol class="rules">
+      <li><div><b>Move one square</b><span>A man moves one square diagonally forward onto an empty dark square.</span></div></li>
+      <li><div><b>Capture by jumping</b><span>Jump over an opponent's piece to the empty square behind it. The piece you jumped is removed.</span></div></li>
+      <li><div><b>Men capture backwards too</b><span>A man may jump forwards or backwards.</span></div></li>
+      <li><div><b>You must capture, but you choose</b><span>If a capture is possible you must make one, but you decide which. You do not have to take the most pieces.</span></div></li>
+      <li><div><b>Finish what you start</b><span>If the same piece can keep jumping, it must carry on until it cannot.</span></div></li>
+      <li><div><b>Crown a king</b><span>Reach the far row and your man becomes a king. A king flies along a diagonal any distance and can capture from far away.</span></div></li>
+      <li><div><b>One piece left means you lose</b><span>You cannot play with a single piece. The first player down to one piece loses.</span></div></li>
+      <li><div><b>No moves, no game</b><span>If you have no legal move on your turn, you lose.</span></div></li>
+    </ol>
+  </section>
+
+  <section class="section" aria-labelledby="how">
+    <h2 id="how">Getting started</h2>
+    <p class="sub">It takes about a minute.</p>
+    <div class="steps">
+      <div><b>1. Sign up</b><span>Give us your name, phone number, email and a 4 to 6 digit PIN.</span></div>
+      <div><b>2. Verify your email</b><span>We email you a 6-digit code. Your account is created once you enter it.</span></div>
+      <div><b>3. Play</b><span>Log in with your phone number and PIN and start a game.</span></div>
+    </div>
+  </section>
+
+  <section class="closing">
+    <h2>Ready for your first game?</h2>
+    <a class="btn primary lg" href="pages/signup.html">Sign up free</a>
+  </section>
+
+  <footer><span data-credit>Developed &amp; maintained by Appiah Kubi Ishmael</span><a class="about-link" data-developer href="https://about-cxxv.onrender.com" target="_blank" rel="noopener">About the developer</a><span>&copy; <span id="year"></span> Camel Draft</span></footer>
+</div>
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+<script src="js/site.js"></script>
+</body>
+</html>

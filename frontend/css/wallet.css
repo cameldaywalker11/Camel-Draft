@@ -1,0 +1,47 @@
+/* wallet.css: extra styles for wallet.html and transactions.html.
+   Load it AFTER game.css, which supplies the colours, header, buttons and panels. */
+.page{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+nav.links{display:flex;gap:6px;flex-wrap:wrap}
+nav.links a{padding:6px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-weight:500;border:1px solid transparent}
+nav.links a:hover{color:var(--fg)}
+nav.links a[aria-current="page"]{background:var(--surface);border-color:var(--line);color:var(--fg)}
+
+.balance-card{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.balance-card small{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.balance-card .big{font-family:var(--font-display);font-weight:700;font-size:clamp(30px,6vw,44px);font-variant-numeric:tabular-nums;line-height:1.1}
+.totals{display:flex;gap:20px;flex-wrap:wrap}
+.totals b{font-family:var(--font-display);font-size:17px;font-variant-numeric:tabular-nums}
+
+.forms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:760px){.forms{grid-template-columns:minmax(0,1fr)}}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field label{font-size:12.5px;font-weight:600}
+input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.btn.wide{width:100%;padding:10px 12px}
+.btn[disabled]{opacity:.6;cursor:progress}
+.msg{margin:10px 0 0;font-size:13px;min-height:1.2em}
+.msg.ok{color:var(--good)}.msg.err{color:var(--crit)}
+.notice{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+
+.panel .head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+.panel .head h3{margin:0}
+.panel .head a{font-size:13px;color:var(--accent);text-decoration:none;font-weight:600}
+
+.tx-list{list-style:none;margin:0;padding:0}
+.tx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.tx:last-child{border-bottom:0}
+.tx .what{font-weight:600}
+.tx .when,.tx .meta{color:var(--muted);font-size:12px;min-width:0;overflow-wrap:anywhere}
+.tx .amt{grid-row:1;grid-column:2;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;font-family:var(--font-display)}
+.tx .amt.in{color:var(--good)}.tx .amt.out{color:var(--fg)}
+.tx .amt.dim{color:var(--muted);text-decoration:line-through}
+.tx .after{grid-column:2;text-align:right;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:11px;font-weight:600;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:middle;border:1px solid currentColor}
+.pill.success{color:var(--good)}.pill.pending{color:var(--warn)}.pill.failed,.pill.cancelled{color:var(--crit)}
+
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.filters .field{margin:0;min-width:150px;flex:1}
+.more{display:flex;justify-content:center;margin-top:12px}

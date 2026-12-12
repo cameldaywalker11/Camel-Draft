@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Camel Draft | Transactions</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../css/game.css">
+<link rel="stylesheet" href="../css/wallet.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="brand"><span class="mark"></span><span>Camel Draft</span></div>
+    <nav class="links" aria-label="Main">
+      <a href="home.html">Home</a>
+      <a href="wallet.html">Wallet</a>
+      <a href="transactions.html" aria-current="page">Transactions</a>
+      <button class="btn" id="logoutBtn" type="button">Log out</button>
+    </nav>
+  </header>
+
+  <section class="panel">
+    <h3>My transactions</h3>
+    <div class="filters">
+      <div class="field">
+        <label for="fType">Type</label>
+        <select id="fType">
+          <option value="">All types</option>
+          <option value="deposit">Deposits</option>
+          <option value="withdrawal">Withdrawals</option>
+          <option value="stake">Game stakes</option>
+          <option value="payout">Game winnings</option>
+          <option value="refund">Refunds</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fStatus">Status</label>
+        <select id="fStatus">
+          <option value="">All statuses</option>
+          <option value="success">Success</option>
+          <option value="pending">Pending</option>
+          <option value="failed">Failed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <ul class="tx-list" id="list"></ul>
+    <div class="empty" id="empty" hidden>No transactions match this filter.</div>
+    <div class="empty" id="loading">Loading…</div>
+    <div class="more"><button class="btn" id="moreBtn" type="button" hidden>Load more</button></div>
+    <p class="msg err" id="err" role="alert"></p>
+  </section>
+
+  <footer><span>Developed &amp; maintained by Appiah Kubi Ishmael</span></footer>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/transactions.js"></script>
+</body>
+</html>

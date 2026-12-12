@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Camel Draft | Sign up</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../css/game.css">
+<link rel="stylesheet" href="../css/wallet.css">
+<link rel="stylesheet" href="../css/site.css">
+</head>
+<body>
+<div class="site">
+  <header>
+    <a class="brand" href="../index.html" style="text-decoration:none;color:inherit"><span class="mark"></span><span>Camel Draft</span></a>
+    <nav aria-label="Main"><a href="login.html">Log in</a></nav>
+  </header>
+
+  <div class="auth">
+
+    <!-- Step 1: details -->
+    <section class="card" id="stepDetails">
+      <span class="steptag">Step 1 of 2 &middot; Your details</span>
+      <h1>Create your account</h1>
+      <p class="sub">We save nothing until you verify your email.</p>
+      <form id="detailsForm" novalidate>
+        <div class="avatar-pick">
+          <div class="avatar" id="avatarBox" aria-hidden="true"><img id="avatarImg" alt="" hidden><span id="avatarHint">No photo</span></div>
+          <div>
+            <label class="btn" for="photo" id="photoBtn" tabindex="0" role="button">Choose profile photo</label>
+            <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+            <span class="hintline">Required. A clear picture of your face (JPG, PNG or WebP). It is saved only after you verify your email.</span>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="firstName">First name</label><input id="firstName" autocomplete="given-name" required maxlength="60"></div>
+          <div class="field"><label for="lastName">Last name</label><input id="lastName" autocomplete="family-name" required maxlength="60"></div>
+        </div>
+        <div class="field"><label for="otherName">Other name <span class="tag">(optional)</span></label><input id="otherName" autocomplete="additional-name" maxlength="60"></div>
+        <div class="field">
+          <label for="phone">Phone number</label>
+          <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0241234567" required>
+          <span class="hintline">You will log in with this number. It cannot be changed later.</span>
+        </div>
+        <div class="field"><label for="email">Email address</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com" required maxlength="254"></div>
+        <div class="row2">
+          <div class="field"><label for="pin">PIN (4 to 6 digits)</label><input id="pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" required></div>
+          <div class="field"><label for="pin2">Confirm PIN</label><input id="pin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" required></div>
+        </div>
+        <label class="check"><input id="showPin" type="checkbox"> Show PIN</label>
+        <label class="check"><input id="age" type="checkbox" required> I am 18 years or older and I have read the rules of the game.</label>
+        <button class="btn primary wide" id="sendBtn" type="submit">Send verification code</button>
+        <p class="msg" id="detailsMsg" role="status"></p>
+      </form>
+    </section>
+
+    <!-- Step 2: code -->
+    <section class="card" id="stepCode" hidden>
+      <span class="steptag">Step 2 of 2 &middot; Verify your email</span>
+      <h1>Enter the code</h1>
+      <p class="sub" id="codeSub"></p>
+      <form id="codeForm" novalidate>
+        <div class="field"><label for="code">6-digit code</label><input class="codeinput" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required></div>
+        <button class="btn primary wide" id="verifyBtn" type="submit">Verify and create account</button>
+        <p class="msg" id="codeMsg" role="status"></p>
+      </form>
+      <div class="links">
+        <button class="linkbtn" id="resendBtn" type="button" disabled>Send a new code</button>
+        <button class="linkbtn" id="backBtn" type="button">Change my details</button>
+      </div>
+    </section>
+
+    <p class="switch">Already have an account? <a href="login.html">Log in</a></p>
+  </div>
+
+  <footer><span data-credit>Developed &amp; maintained by Appiah Kubi Ishmael</span></footer>
+</div>
+<script src="../js/api.js"></script>
+<script src="../js/site.js"></script>
+<script src="../js/signup.js"></script>
+</body>
+</html>
