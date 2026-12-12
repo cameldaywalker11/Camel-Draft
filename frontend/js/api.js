@@ -6,7 +6,7 @@
  * Everything comes from the real backend and database. There is no sample data.
  */
 const CamelAPI = (() => {
-  const API_BASE = 'http://localhost:7000/api'; // change when the backend is deployed
+  const API_BASE = 'https://camel-draft-api.onrender.com/api'; // the live backend on Render
   const WS_URL = API_BASE.replace(/^http/, 'ws').replace(/\/api$/, '') + '/ws';   // the live game server
   const TOKEN_KEY = 'camelToken';               // the login token is saved here after login
   const LOGIN_PAGE = 'login.html';
