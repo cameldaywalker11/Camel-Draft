@@ -16,7 +16,16 @@ const idOf = req => {
 };
 
 const overview = asyncHandler(async (req, res) => res.json(await eventService.overview(req.user.phone)));
-const detail = asyncHandler(async (req, res) => res.json({ event: await eventService.detail(req.user.phone, idOf(req)) }));
+const detail = asyncHandler(async (req, res) => {
+  const z = req.query.zone === undefined ? undefined : Number(req.query.zone);
+  res.json({ event: await eventService.detail(req.user.phone, idOf(req), z) });
+});
+// GET /api/events/notices -> { notices: [{ id, title, body, kind, createdAt }] }  messages from the organiser (see npm run announce)
+const notices = asyncHandler(async (req, res) => {
+  const { rows } = await require('../config/db').query(
+    `select id, title, body, kind, created_at from announcements where expires_at is null or expires_at > now() order by created_at desc, id desc limit 20`);
+  res.json({ notices: rows.map(r => ({ id: Number(r.id), title: r.title, body: r.body, kind: r.kind, createdAt: r.created_at })) });
+});
 const register = asyncHandler(async (req, res) => {
   await eventService.register(req.user.phone, idOf(req));
   res.status(201).json({ event: await eventService.detail(req.user.phone, idOf(req)) });
@@ -26,4 +35,4 @@ const unregister = asyncHandler(async (req, res) => {
   res.json({ refunded: r.refunded });
 });
 
-module.exports = { overview, detail, register, unregister };
+module.exports = { notices, overview, detail, register, unregister };
