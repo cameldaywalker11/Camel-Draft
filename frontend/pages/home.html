@@ -14,6 +14,7 @@
   <header class="topbar">
     <div class="brand"><span class="mark"></span><span>Camel Draft</span></div>
     <nav aria-label="Main">
+      <span id="bellMount"></span>
       <a href="wallet.html" class="chip" id="walletChip" title="Open your wallet"><span>Wallet</span><b id="walletBalance">&nbsp;</b></a>
       <a href="events.html">Events</a>
       <a href="history.html">My matches</a>
@@ -23,6 +24,7 @@
     </nav>
   </header>
 
+  <div class="online" id="onlineBar" hidden><span class="dot"></span><b id="onlineNum">0</b> players online</div>
   <div class="notice" id="notice" hidden></div>
   <div class="notice evnote" id="evNote" hidden><span id="evNoteText"></span> <a class="btn primary" id="evNoteLink" href="events.html">Open</a></div>
 
@@ -152,6 +154,7 @@
 </dialog>
 
 <script src="../js/api.js"></script>
+<script src="../js/notify.js"></script>
 <script src="../js/site.js"></script>
 <script src="../js/profile-card.js"></script>
 <script src="../js/home.js"></script>
