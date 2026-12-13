@@ -106,6 +106,14 @@
   }
 
   // ----- the Events tile and a message when my event match is ready -----
+  // "17 players online" at the top of the page
+  async function loadOnline() {
+    try {
+      const { online } = await request('/players/online');
+      $('onlineNum').textContent = online; $('onlineBar').hidden = false;
+    } catch (e) { /* the number just stays as it was */ }
+  }
+
   async function loadEventTile() {
     try {
       const r = await request('/events');
@@ -130,7 +138,7 @@
       try { standing = (await request('/leaderboard')).me; } catch (e) { standing = null; }
       drawProfile();
     } catch (e) { notice(e.message); }
-    loadTrophies(); loadEventTile();
+    loadTrophies(); loadEventTile(); loadOnline(); setInterval(loadOnline, 20000);
   }
 
   // ----- popups -----
