@@ -18,6 +18,8 @@ const db = require('../config/db');
 const matchService = require('../services/match.service');
 const { publicPlayer } = require('../utils/validate');
 const profileService = require('../services/profile.service');
+const bots = require('./bots');
+const E = require('./botEngine');
 const eventService = () => require('../services/event.service');       // loaded when needed (event.service also needs this file)
 
 const TURN_MS = (Number(process.env.TURN_SECONDS) || 30) * 1000;      // time allowed for each move
@@ -28,6 +30,16 @@ const TURN_MS = (Number(process.env.TURN_SECONDS) || 30) * 1000;      // time al
 const drawAfter = () => Number(process.env.DRAW_AFTER_MOVES) || 50;
 const drawAnswerMs = () => (Number(process.env.DRAW_ANSWER_SECONDS) || 15) * 1000;
 const MAX_OFFERS = 2;
+// ---- system players (the 14 day-named players) ----
+// BOT_WAIT_SECONDS: how long a player searching in a division waits for a real opponent before a system player steps in.
+// BOT_THINK_MS: how long a system player thinks about a move. BOT_ENABLED=false switches them off (no bot games at all).
+const botWaitMs = () => { const s = Number(process.env.BOT_WAIT_SECONDS); return (Number.isFinite(s) && s >= 0 ? s : 3) * 1000; };
+const botThinkMs = () => Number(process.env.BOT_THINK_MS) || 1200;
+const botsOn = () => String(process.env.BOT_ENABLED || 'true').toLowerCase() !== 'false';
+const botPhones = new Set();    // phones of system players (filled as they are loaded)
+const botTimers = new Map();    // phone of a searching player -> timer that brings a system player in
+let botTotal = null;            // how many system players exist (cached)
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 const CHALLENGE_MS = 30 * 1000;                                        // how long a challenge waits
 // The 3, 2, 1 before the first move. Read each time, so a test can change it. 0 = no countdown.
 const countdownMs = () => { const s = Number(process.env.COUNTDOWN_SECONDS); return (Number.isFinite(s) && s >= 0 ? s : 3) * 1000; };
@@ -96,9 +108,36 @@ async function joinQueue(phone) {
   }
   line.push(phone); queues.set(division, line); queued.set(phone, division);
   sendTo(phone, { type: 'queued', division });
+  scheduleBotFill(phone, botWaitMs());                                  // nobody to play with? a system player will come in
+}
+
+function scheduleBotFill(phone, delay) {
+  clearTimeout(botTimers.get(phone));
+  if (!botsOn()) return;
+  botTimers.set(phone, setTimeout(() => botFill(phone).catch(err => console.error('System player error:', err.message)), delay));
+}
+
+/** Picks a system player that is not in a game at the moment. */
+async function pickBot() {
+  const busy = [...botPhones].filter(ph => inGame.has(ph));
+  const { rows } = await db.query('select * from players where is_system and not (phone_number = any($1::text[])) order by random() limit 1', [busy]);
+  if (rows[0]) botPhones.add(rows[0].phone_number);
+  return rows[0] || null;
+}
+
+async function botFill(phone) {
+  botTimers.delete(phone);
+  if (!botsOn() || !queued.has(phone) || inGame.has(phone) || !isOnline(phone)) return;
+  const division = queued.get(phone);
+  const bot = await pickBot();
+  if (!bot) return scheduleBotFill(phone, 3000);                        // all 14 are busy: try again soon
+  if (!queued.has(phone) || inGame.has(phone) || inGame.has(bot.phone_number)) return;   // a real player came along while we looked
+  leaveQueue(phone);
+  await startGame('division', division, phone, bot.phone_number);
 }
 
 function leaveQueue(phone) {
+  clearTimeout(botTimers.get(phone)); botTimers.delete(phone);
   const d = queued.get(phone);
   if (d === undefined) return false;
   queues.set(d, (queues.get(d) || []).filter(x => x !== phone));
@@ -116,6 +155,12 @@ async function challenge(fromPhone, targetPlayerId) {
   const { rows: [target] } = await db.query('select * from players where player_id = $1', [String(targetPlayerId)]);
   if (!target) throw new Error('No player found with that ID.');
   if (target.phone_number === fromPhone) throw new Error('That is your own player ID.');
+  if (target.is_system) {                                                // system players are always there for a friendly game
+    if (!botsOn()) throw new Error(`${publicPlayer(target).name} is not online right now.`);
+    if (inGame.has(target.phone_number)) throw new Error(`${publicPlayer(target).name} is in a game right now.`);
+    botPhones.add(target.phone_number);
+    return startGame('friendly', null, fromPhone, target.phone_number);
+  }
   if (!isOnline(target.phone_number)) throw new Error(`${publicPlayer(target).name} is not online right now.`);
   if (inGame.has(target.phone_number)) throw new Error(`${publicPlayer(target).name} is in a game right now.`);
   if (inGame.has(fromPhone) || challengeOf.has(fromPhone)) throw new Error('You are busy.');
@@ -153,9 +198,15 @@ function cancelChallenge(phone) {
 
 // ---------- the game ----------
 async function startGame(mode, division, phoneA, phoneB, opts = {}) {
-  const [pa, pb] = await Promise.all([loadPlayer(phoneA), loadPlayer(phoneB)]);
+  let [pa, pb] = await Promise.all([loadPlayer(phoneA), loadPlayer(phoneB)]);
+  // A system player plays in every division: it is shown in the division of its opponent.
+  const shown = d => (division || d);
+  if (pa.is_system) { botPhones.add(pa.phone_number); pa = { ...pa, division: shown(pb.division) }; }
+  if (pb.is_system) { botPhones.add(pb.phone_number); pb = { ...pb, division: shown(pa.division) }; }
   // what each player sees about the other before the game (name, ID, rank, trophies, last 5 results)
-  const [profA, profB] = await Promise.all([profileService.profileOf(phoneA).catch(() => null), profileService.profileOf(phoneB).catch(() => null)]);
+  const [profA, profB] = await Promise.all([
+    profileService.profileOf(phoneA, { division: pa.is_system ? pa.division : undefined }).catch(() => null),
+    profileService.profileOf(phoneB, { division: pb.is_system ? pb.division : undefined }).catch(() => null)]);
   const aIsBlue = opts.aIsBlue !== undefined ? opts.aIsBlue : Math.random() < 0.5;   // colours are drawn at random; Blue moves first
   const blue = aIsBlue ? pa : pb, yellow = aIsBlue ? pb : pa;
   const game = {
@@ -184,6 +235,7 @@ function beginPlay(game) {
   game.starting = false;
   startTurn(game);
   [game.blue, game.yellow].forEach(ph => sendTo(ph, { type: 'go', turn: game.turn, msLeft: TURN_MS }));
+  botTurn(game);
 }
 
 const colorOf = (game, phone) => (game.blue === phone ? 'b' : game.yellow === phone ? 'y' : null);
@@ -268,6 +320,7 @@ function playMove(phone, from, path) {
   startTurn(game);
   const msg = { ...out, msLeft: TURN_MS };
   [game.blue, game.yellow].forEach(ph => sendTo(ph, msg));
+  botTurn(game);
 }
 
 /** The server proposes a draw. The move clock stops while the players answer. */
@@ -278,6 +331,13 @@ function offerDraw(game) {
   game.proposal.timer = setTimeout(() => resolveDraw(game, false), drawAnswerMs());          // no answer counts as "no"
   [game.blue, game.yellow].forEach(ph => sendTo(ph, { type: 'draw_offer', offer: game.offers, of: MAX_OFFERS, quietMoves: game.quiet,
     answerMs: drawAnswerMs(), lastOffer: game.offers >= MAX_OFFERS }));
+  // a system player answers too: it accepts when it is not clearly better, and refuses when it is winning
+  for (const ph of [game.blue, game.yellow]) {
+    if (!botPhones.has(ph)) continue;
+    const side = ph === game.blue ? 1 : -1;
+    const ahead = side * E.evaluate(Int8Array.from(E.fromRules(game.pos)));
+    setTimeout(() => { try { answerDraw(ph, ahead < 150); } catch (e) { /* the offer already ended */ } }, 1500 + Math.random() * 2500);
+  }
 }
 
 function answerDraw(phone, accept) {
@@ -300,6 +360,7 @@ function resolveDraw(game, agreed) {
   game.quiet = 0;                                         // count another stretch of moves before the next offer
   startTurn(game);
   [game.blue, game.yellow].forEach(ph => sendTo(ph, { type: 'draw_declined', turn: game.turn, msLeft: TURN_MS, offersLeft: MAX_OFFERS - game.offers }));
+  botTurn(game);
 }
 
 function timeUp(game) {
@@ -345,6 +406,35 @@ async function finishGame(game, winnerColor, endReason, endText) {
   }
 }
 
+// ---------- system players: thinking and moving ----------
+function botTurn(game) {
+  if (game.over || game.starting || game.proposal || game.botBusy) return;
+  const phone = game.turn === 'b' ? game.blue : game.yellow;
+  if (!botPhones.has(phone)) return;
+  game.botBusy = true;
+  const side = game.turn === 'b' ? 1 : -1, moveNo = game.moveNo, began = Date.now();
+  bots.think(E.fromRules(game.pos), side, botThinkMs()).then(async r => {
+    // a short pause, so moves do not appear the instant the other player moves
+    await sleep(Math.max(0, 300 + Math.random() * 700 - (Date.now() - began)));
+    game.botBusy = false;
+    if (game.over || game.proposal || game.moveNo !== moveNo || game.turn !== (side > 0 ? 'b' : 'y')) return;
+    let from, path;
+    if (r && r.move) { from = E.toRC(r.move.from); path = r.move.path.map(E.toRC); }
+    else { const m = R.genMoves(game.pos, game.turn)[0]; from = m.from; path = m.path; }
+    try { playMove(phone, from, path); }
+    catch (err) { console.error('System player could not move:', err.message); }
+  }).catch(err => { game.botBusy = false; console.error('System player error:', err.message); });
+}
+
+/** How many players are online: everybody connected, plus the system players (who are always there). */
+async function onlinePlayers() {
+  if (botTotal === null) {
+    const { rows } = await db.query('select count(*)::int as n from players where is_system');
+    botTotal = rows[0].n;
+  }
+  return (botsOn() ? botTotal : 0) + sessions.size;
+}
+
 // ---------- event matches ----------
 /** A player opened their event match page. When both players are there, the game starts. */
 async function eventJoin(phone, matchId) {
@@ -380,8 +470,10 @@ const hasEventGame = matchId => eventGames.has(Number(matchId));
 function reset() {
   for (const g of new Set(inGame.values())) { clearTimeout(g.timer); if (g.proposal) clearTimeout(g.proposal.timer); }
   for (const c of challenges.values()) clearTimeout(c.timer);
+  for (const t of botTimers.values()) clearTimeout(t);
+  botTimers.clear(); botTotal = null;
   eventPresence.clear(); eventGames.clear();
   sessions.clear(); queues.clear(); queued.clear(); inGame.clear(); challenges.clear(); challengeOf.clear();
 }
 
-module.exports = { notify, eventJoin, eventPresent, hasEventGame, connect, disconnect, joinQueue, leaveQueue, challenge, answerChallenge, cancelChallenge, playMove, answerDraw, resign, resync, reset, TURN_MS, isOnline };
+module.exports = { onlinePlayers, notify, eventJoin, eventPresent, hasEventGame, connect, disconnect, joinQueue, leaveQueue, challenge, answerChallenge, cancelChallenge, playMove, answerDraw, resign, resync, reset, TURN_MS, isOnline };
