@@ -78,25 +78,88 @@
       <div class="row2">${champ}${ev.tookPart ? '<span class="pill2">You took part</span>' : ''}<span class="grow"></span><button class="btn" data-act="detail" data-id="${ev.id}" type="button">Results</button></div></article>`;
   }
 
+  const nm = p => (p ? esc(p.name) : '');
   const who = p => p ? `<span class="${p.me ? 'me' : ''}">${esc(p.name)}</span>` : '<span class="muted">to be decided</span>';
-  function matchRow(m) {
-    const st = m.status === 'done' ? (m.note && m.note !== 'resign' ? esc(m.note) : 'played') : m.status === 'playing' ? 'playing now' : m.status === 'ready' ? 'ready' : 'waiting';
-    return `<div class="mt"><span class="rl">${esc(m.roundLabel)}</span><span class="vs">${who(m.a)} <span class="muted">vs</span> ${who(m.b)}${m.winner ? ` <span class="w">→ ${esc(m.winner.name)}</span>` : ''}</span><span class="st">${st}</span></div>`;
+  const isBye = m => m.aSet && m.bSet && ((m.a && !m.b) || (!m.a && m.b));
+  const isEmpty = m => m.aSet && m.bSet && !m.a && !m.b;
+
+  // One match in the bracket (like a fixtures table).
+  function box(m) {
+    if (isEmpty(m)) return '';
+    const line = (p, set) => `<div class="bk-p ${p && m.winner && m.winner.name === p.name && m.winner.playerId === p.playerId ? 'win' : ''} ${p && p.me ? 'me' : ''}">${p ? esc(p.name) : set ? '<span class="muted">bye</span>' : '<span class="muted">to be decided</span>'}</div>`;
+    const st = isBye(m) ? 'goes straight through' : m.status === 'done' ? (m.note && m.note !== 'resign' ? esc(m.note) : 'played') : m.status === 'playing' ? 'playing now' : m.status === 'ready' ? 'ready to play' : 'waiting';
+    return `<div class="bk-m ${m.status}">${line(m.a, m.aSet)}${line(m.b, m.bSet)}<div class="bk-s">${st}</div></div>`;
   }
-  async function showDetail(id) {
+  function columns(list) {
+    const rounds = [...new Set(list.map(m => m.round))].sort((x, y) => x - y);
+    return `<div class="bk">${rounds.map(r => {
+      const ms = list.filter(m => m.round === r && m.stage !== 'bronze').sort((x, y) => x.slot - y.slot);
+      if (!ms.length) return '';
+      return `<div class="bk-col"><h4>${esc(ms[0].roundLabel)}</h4><div class="bk-list">${ms.map(box).join('')}</div></div>`;
+    }).join('')}</div>`;
+  }
+
+  // "If you win, you meet ... if you lose ..." for the logged-in player, from the matches shown.
+  function path(list, ev) {
+    const byId = new Map(list.map(m => [m.id, m]));
+    const mine = m => (m.a && m.a.me) || (m.b && m.b.me);
+    let cur = list.filter(m => mine(m) && m.status !== 'done' && !isBye(m)).sort((x, y) => (x.stage === 'zone' ? 0 : 1) - (y.stage === 'zone' ? 0 : 1) || x.round - y.round)[0];
+    if (!cur) {
+      const byeM = list.filter(m => isBye(m) && mine(m) && m.stage === 'zone').sort((x, y) => x.round - y.round)[0];
+      const next = byeM && byId.get(byeM.winNextId);
+      if (!next || next.status === 'done') return '';
+      cur = next;
+    }
+    const lines = [];
+    const sideOf = (m, wantMe) => (m.a && m.a.me) === wantMe ? 'a' : 'b';
+    const opponentText = (m, mySide) => {
+      const o = mySide === 'a' ? m.b : m.a, oSet = mySide === 'a' ? m.bSet : m.aSet;
+      if (o) return `<b>${nm(o)}</b>`;
+      if (oSet) return 'nobody (bye)';
+      const feeders = list.filter(x => x.winNextId === m.id && x.winNextSide === (mySide === 'a' ? 'b' : 'a'));
+      const f = feeders[0];
+      if (f && f.a && f.b) return `the winner of <b>${nm(f.a)}</b> vs <b>${nm(f.b)}</b>`;
+      if (f && (f.a || f.b)) return `the winner of <b>${nm(f.a || f.b)}</b>'s match`;
+      return f ? `the winner of a ${esc(f.roundLabel)} match still to be played` : 'a player still to be decided';
+    };
+    let m = cur, mySide = m.a && m.a.me ? 'a' : m.b && m.b.me ? 'b' : null;
+    if (!mySide) { // I am not in this match yet (I got a bye): my place in it is the side fed by my bye match
+      const feeder = list.find(x => x.winNextId === m.id && ((x.a && x.a.me) || (x.b && x.b.me)));
+      mySide = feeder ? feeder.winNextSide : 'a';
+    }
+    lines.push(`<li><b>${esc(m.roundLabel)}</b> <span class="muted">(next)</span>: you play ${opponentText(m, mySide)}</li>`);
+    let guard = 0;
+    while (m.winNextId && byId.has(m.winNextId) && guard++ < 8) {
+      const n = byId.get(m.winNextId);
+      const side = m.winNextSide;
+      lines.push(`<li>If you win → <b>${esc(n.roundLabel)}</b>: you play ${opponentText(n, side)}</li>`);
+      m = n;
+    }
+    if (m.stage === 'zone') lines.push(`<li>Win your zone → <b>${money(ev.zonePrize)}</b> and a zone trophy, then the zone winners' playoff for gold, silver and bronze.</li>`);
+    else if (m.stage === 'final') lines.push('<li>Win the final → <b>Gold</b>.</li>');
+    const loseTxt = cur.loseNextId && byId.has(cur.loseNextId) ? `you play the <b>${esc(byId.get(cur.loseNextId).roundLabel)}</b> for bronze` : 'you are out of the event';
+    return `<div class="bk-path"><h3 class="sec-title">Your path</h3><ul>${lines.join('')}<li class="lose">If you lose → ${loseTxt}.</li></ul></div>`;
+  }
+
+  async function showDetail(id, zone) {
     const body = $('detailBody');
     body.innerHTML = '<p class="muted">Loading…</p>';
     const dlg = $('dlgDetail'); if (!dlg.open) dlg.showModal();
     try {
-      const { event: ev } = await request('/events/' + id);
+      const { event: ev } = await request('/events/' + id + (zone ? '?zone=' + zone : ''));
       const podium = ev.podium && ev.podium.length ? `<h3 class="sec-title">Podium</h3><div class="podium">${ev.podium.map(p => `<div class="p"><small>${esc(p.place)}</small><b>${esc(p.name)}</b><div class="muted">ID ${esc(p.playerId)}</div></div>`).join('')}</div>` : '';
-      const zone = ev.zoneMatches && ev.zoneMatches.length ? `<h3 class="sec-title">My zone (${ev.myZone})</h3><div class="zone-list">${ev.zoneMatches.map(matchRow).join('')}</div>` : '';
-      const fin = ev.finalMatches && ev.finalMatches.length ? `<h3 class="sec-title">Zone winners' playoff</h3><div class="zone-list">${ev.finalMatches.map(matchRow).join('')}</div>` : '';
+      const tabs = ev.zoneCounts && ev.zoneCounts.length > 1 ? `<div class="bk-tabs">${ev.zoneCounts.map(z => `<button type="button" class="btn ${z.zone === ev.zoneShown ? 'primary' : ''}" data-zone="${z.zone}" data-ev="${ev.id}">Zone ${z.zone}</button>`).join('')}</div>` : '';
+      const zoneBlock = ev.zoneMatches && ev.zoneMatches.length
+        ? `<h3 class="sec-title">Zone ${ev.zoneShown}${ev.zoneShown === ev.myZone ? ' (your zone)' : ''}</h3>${tabs}${columns(ev.zoneMatches)}` : '';
+      const finBlock = ev.finalMatches && ev.finalMatches.length ? `<h3 class="sec-title">Zone winners' playoff</h3>${columns(ev.finalMatches.filter(m => m.stage === 'final'))}${ev.finalMatches.some(m => m.stage === 'bronze') ? `<div class="bk"><div class="bk-col"><h4>Bronze match</h4>${ev.finalMatches.filter(m => m.stage === 'bronze').map(box).join('')}</div></div>` : ''}` : '';
+      const mine = ev.registered && ev.status === 'running' ? path([...(ev.zoneMatches || []), ...(ev.finalMatches || [])], ev) : '';
+      const pj = ev.projection && ev.projection.players >= 2 ? `<div class="bk-path"><h3 class="sec-title">How it looks right now</h3><p>${ev.projection.players} registered → <b>${ev.projection.zones.length} zone${ev.projection.zones.length > 1 ? 's' : ''}</b> (${ev.projection.zones.join(' + ')} players). Each zone is a knockout with ${ev.zoneSize} places: when a zone has fewer than ${ev.zoneSize} players, the free places become <b>byes</b> (those players go straight to the next round), so every zone always ends with the quarter-finals, semi-finals and the final.</p></div>` : '';
       body.innerHTML = `<button class="x" type="button" data-close aria-label="Close">&times;</button>
         <span class="t-tag">${esc((STATUS[ev.status] || [''])[0])}</span><h2>${esc(ev.title)}</h2>
-        <p class="muted">${fmt(ev.startsAt)}</p>${prizeBoxes(ev)}${ev.status === 'open' ? how(ev) : ''}${podium}${zone}${fin}
-        ${ev.status !== 'open' && !zone && !fin ? '<p class="muted">No matches to show.</p>' : ''}`;
+        <p class="muted">${fmt(ev.startsAt)}</p>${prizeBoxes(ev)}${ev.status === 'open' ? how(ev) + pj : ''}${mine}${podium}${zoneBlock}${finBlock}
+        ${ev.status !== 'open' && !zoneBlock && !finBlock ? '<p class="muted">No matches to show.</p>' : ''}`;
       body.querySelector('[data-close]').addEventListener('click', () => dlg.close());
+      body.querySelectorAll('[data-zone]').forEach(b => b.addEventListener('click', () => showDetail(b.dataset.ev, b.dataset.zone)));
     } catch (e) { body.innerHTML = `<p class="msg2 err">${esc(e.message)}</p>`; }
   }
   $('dlgDetail').addEventListener('click', e => { if (e.target === $('dlgDetail')) $('dlgDetail').close(); });
