@@ -461,23 +461,36 @@ async function overview(phone) {
   };
 }
 
-async function detail(phone, eventId) {
+async function detail(phone, eventId, zoneWanted) {
   const { rows: [ev] } = await db.query('select * from events where id = $1', [eventId]);
   if (!ev) throw new AppError('Event not found.', 404);
   const { rows: [cnt] } = await db.query('select count(*)::int as n from event_entries where event_id = $1', [eventId]);
   const { rows: [mine] } = await db.query('select zone, result from event_entries where event_id = $1 and phone_number = $2', [eventId, phone]);
+  // the zone shown: the one asked for, otherwise my own
+  const zone = Number.isInteger(zoneWanted) && zoneWanted > 0 ? zoneWanted : mine && mine.zone ? mine.zone : null;
   const { rows: ms } = await db.query(
-    `select * from event_matches where event_id = $1 and (stage in ('final', 'bronze') or (stage = 'zone' and zone = $2)) order by stage desc, round, slot`, [eventId, mine ? mine.zone : -1]);
+    `select * from event_matches where event_id = $1 and (stage in ('final', 'bronze') or (stage = 'zone' and zone = $2)) order by stage desc, round, slot`, [eventId, zone === null ? -1 : zone]);
+  const { rows: zrows } = await db.query('select zone, count(*)::int as n from event_entries where event_id = $1 and zone is not null group by zone order by zone', [eventId]);
   const names = await namesFor(db, ms.flatMap(m => [m.a_phone, m.b_phone, m.winner_phone]));
   const who = ph => (ph && names.get(ph) ? { name: names.get(ph).name, playerId: names.get(ph).playerId, me: ph === phone } : null);
-  const row = m => ({ id: Number(m.id), stage: m.stage, zone: m.zone, round: m.round, roundLabel: m.round_label, status: m.status,
-    a: who(m.a_phone), b: who(m.b_phone), winner: who(m.winner_phone), note: m.ended_note });
+  const num = v => (v === null || v === undefined ? null : Number(v));
+  const row = m => ({ id: Number(m.id), stage: m.stage, zone: m.zone, round: m.round, slot: m.slot, roundLabel: m.round_label, status: m.status,
+    a: who(m.a_phone), b: who(m.b_phone), aSet: m.a_set, bSet: m.b_set, winner: who(m.winner_phone), note: m.ended_note,
+    winNextId: num(m.win_next_id), winNextSide: m.win_next_side, loseNextId: num(m.lose_next_id), loseNextSide: m.lose_next_side });
+  // For an event that has not started: how the bracket will look with the players registered so far.
+  let projection = null;
+  if (ev.status === 'open') {
+    const { zoneSizes } = require('./bracket');
+    const sizes = cnt.n >= 2 ? zoneSizes(cnt.n, ev.zone_size) : [];
+    projection = { players: cnt.n, zoneSize: ev.zone_size, zones: sizes, byesInBiggestZone: sizes.length ? Math.max(...sizes.map(n => { let b = 2; while (b < n) b *= 2; return b - n; })) : 0 };
+  }
   const { rows: podium } = await db.query(
     `select en.result, p.first_name, p.last_name, p.player_id from event_entries en join players p on p.phone_number = en.phone_number
       where en.event_id = $1 and en.result in ('Gold', 'Silver', 'Bronze') order by en.result`, [eventId]);
   return eventJson(ev, {
     playersCount: ev.status === 'open' ? cnt.n : ev.players_count, registered: !!mine, myZone: mine ? mine.zone : null, myResult: mine ? mine.result : null,
     myMatch: mine && ev.status === 'running' ? await myMatch(phone, eventId) : null,
+    zoneShown: zone, zoneCounts: zrows.map(z => ({ zone: z.zone, players: z.n })), projection,
     zoneMatches: ms.filter(m => m.stage === 'zone').map(row), finalMatches: ms.filter(m => m.stage !== 'zone').map(row),
     podium: podium.map(p => ({ place: p.result, ...publicPlayer({ first_name: p.first_name, last_name: p.last_name, player_id: p.player_id }) }))
   });
