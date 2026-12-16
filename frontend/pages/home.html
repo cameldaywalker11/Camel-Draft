@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Camel Draft | Home</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../css/game.css">
+<link rel="stylesheet" href="../css/home.css">
+<link rel="stylesheet" href="../css/extras.css">
+</head>
+<body class="arena">
+<div class="hub">
+  <header class="topbar">
+    <div class="brand"><span class="mark"></span><span>Camel Draft</span></div>
+    <nav aria-label="Main">
+      <span id="bellMount"></span>
+      <a href="wallet.html" class="chip" id="walletChip" title="Open your wallet"><span>Wallet</span><b id="walletBalance">&nbsp;</b></a>
+      <a href="events.html">Events</a>
+      <a href="history.html">My matches</a>
+      <a href="leaderboard.html">Leaderboard</a>
+      <a href="transactions.html">Transactions</a>
+      <button class="linkbtn" id="logoutBtn" type="button">Log out</button>
+    </nav>
+  </header>
+
+  <div class="online" id="onlineBar" hidden><span class="dot"></span><b id="onlineNum">0</b> players online</div>
+  <div class="notice" id="notice" hidden></div>
+  <div class="notice evnote" id="evNote" hidden><span id="evNoteText"></span> <a class="btn primary" id="evNoteLink" href="events.html">Open</a></div>
+
+  <!-- Player card: photo, name, ID and division -->
+  <section class="profile" aria-label="Your profile">
+    <div class="avatar-ring"><div class="avatar" id="avatar"><img id="avatarImg" alt="" hidden><span id="avatarInitials"></span></div></div>
+    <div class="who">
+      <h1 id="playerName">&nbsp;</h1>
+      <div class="idrow">
+        <span class="idlabel">Player ID</span>
+        <b class="idvalue" id="playerId">--------</b>
+        <button class="copy" id="copyId" type="button" aria-label="Copy my player ID">Copy</button>
+      </div>
+      <p class="idnote">Share this number so a friend can find you and challenge you.</p>
+    </div>
+    <div class="div-card">
+      <span class="div-badge" id="divBadge">DIV 10</span>
+      <div class="div-info">
+        <div class="div-title" id="divTitle">Division 10</div>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="divBar"><i id="divFill"></i></div>
+        <div class="div-sub" id="divSub">&nbsp;</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game modes -->
+  <section class="tiles" aria-label="Play">
+    <button class="tile t-division" type="button" data-open="dlgDivision">
+      <span class="t-tag">Ranked</span>
+      <span class="t-name">Play Division</span>
+      <span class="t-desc">Win matches to climb from Division 10 to Division 1. You are matched with a player in your own division.</span>
+      <span class="t-big" id="tileDiv">10</span>
+      <span class="t-go">Play now <i aria-hidden="true">&rarr;</i></span>
+    </button>
+    <button class="tile t-1v1" type="button" data-open="dlg1v1">
+      <span class="t-tag">Friendly</span>
+      <span class="t-name">Play 1v1</span>
+      <span class="t-desc">Find a player by their ID and challenge them.</span>
+      <span class="t-go">Find a player <i aria-hidden="true">&rarr;</i></span>
+    </button>
+    <a class="tile t-events" href="events.html">
+      <span class="t-tag" id="evTag">Sunday Special</span>
+      <span class="t-name">Events</span>
+      <span class="t-desc" id="evDesc">Every Sunday at 12:00 noon. Register for GHS 5 and play for cash prizes and zone trophies.</span>
+      <span class="t-go">See events <i aria-hidden="true">&rarr;</i></span>
+    </a>
+    <div class="tile t-league soon" aria-disabled="true">
+      <span class="t-tag dim">Coming soon</span>
+      <span class="t-name">My League</span>
+      <span class="t-desc">Create your own league and play it with your friends.</span>
+    </div>
+  </section>
+
+  <!-- Trophies -->
+  <section class="trophies" aria-label="Your trophies">
+    <div class="th">
+      <h2>My trophies</h2>
+      <span class="tcount" id="trophyCount"></span>
+    </div>
+    <ul class="tlist" id="trophyList"></ul>
+    <div class="tempty" id="trophyEmpty" hidden>
+      <span class="cup" aria-hidden="true"></span>
+      <div><b>No trophies yet</b><span>Win matches and events to earn trophies. They will show up here.</span></div>
+    </div>
+  </section>
+
+  <footer><span data-credit>Developed &amp; maintained by Appiah Kubi Ishmael</span></footer>
+</div>
+
+<!-- Division -->
+<dialog id="dlgDivision" class="sheet">
+  <div class="sheet-body">
+    <button class="x" type="button" data-close aria-label="Close">&times;</button>
+    <span class="t-tag">Ranked</span>
+    <h2>Division play</h2>
+    <p class="lead2" id="divLead"></p>
+    <ul class="rules-list">
+      <li>Every move must be made within <b>30 seconds</b>, or you lose the match.</li>
+      <li id="ruleMain"></li>
+      <li id="ruleMedal"></li>
+      <li id="ruleRank"></li>
+      <li id="ruleNext"></li>
+      <li>Want to see the other divisions? Open the <a href="leaderboard.html"><b>Leaderboard</b></a>: it shows the best players of every division.</li>
+    </ul>
+    <div class="actions">
+      <button class="btn primary big" id="findBtn" type="button">Find an opponent</button>
+      <button class="btn big" id="ultraBtn" type="button">PvP Ultra · GHS <span id="ultraStake">1</span> stake</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Someone challenged me -->
+<dialog id="dlgChallenge" class="sheet">
+  <div class="sheet-body empty-state">
+    <span class="t-tag">Challenge</span>
+    <div class="avatar" id="chAvatar" style="margin:14px auto 4px"><img id="chImg" alt="" hidden><span id="chIni"></span></div>
+    <h2 id="chName"></h2>
+    <p id="chMeta"></p>
+    <p class="msg" id="chMsg" role="status"></p>
+    <div class="actions">
+      <button class="btn primary big" id="chAccept" type="button">Accept</button>
+      <button class="btn big" id="chDecline" type="button">Decline</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- 1v1 -->
+<dialog id="dlg1v1" class="sheet">
+  <div class="sheet-body">
+    <button class="x" type="button" data-close aria-label="Close">&times;</button>
+    <span class="t-tag">Friendly</span>
+    <h2>Play 1v1</h2>
+    <p class="lead2">Type your friend's 8-digit player ID.</p>
+    <form id="searchForm" novalidate>
+      <div class="searchrow">
+        <input id="searchId" inputmode="numeric" maxlength="8" placeholder="12345678" autocomplete="off" aria-label="Player ID">
+        <button class="btn primary" id="searchBtn" type="submit">Search</button>
+      </div>
+    </form>
+    <p class="msg" id="searchMsg" role="status"></p>
+    <div class="found" id="found" hidden>
+      <div class="avatar sm"><img id="foundImg" alt="" hidden><span id="foundInitials"></span></div>
+      <div class="found-info"><b id="foundName"></b><span id="foundMeta"></span></div>
+      <button class="btn primary" id="challengeBtn" type="button">Challenge</button>
+    </div>
+    <div class="found-prof" id="foundProf" hidden></div>
+  </div>
+</dialog>
+
+<script src="../js/api.js"></script>
+<script src="../js/notify.js"></script>
+<script src="../js/site.js"></script>
+<script src="../js/profile-card.js"></script>
+<script src="../js/home.js"></script>
+</body>
+</html>
