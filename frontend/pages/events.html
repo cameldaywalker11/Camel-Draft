@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Camel Draft | Events</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="../css/game.css">
+<link rel="stylesheet" href="../css/home.css">
+<link rel="stylesheet" href="../css/extras.css">
+</head>
+<body class="arena">
+<div class="hub">
+  <header class="topbar">
+    <div class="brand"><span class="mark"></span><span>Camel Draft</span></div>
+    <nav aria-label="Main">
+      <span id="bellMount"></span>
+      <a href="home.html">Home</a>
+      <a href="wallet.html" class="chip"><span>Wallet</span><b id="walletBalance">&nbsp;</b></a>
+      <a href="history.html">My matches</a>
+      <button class="linkbtn" id="logoutBtn" type="button">Log out</button>
+    </nav>
+  </header>
+  <div class="notice" id="notice" hidden></div>
+
+  <section class="page-head">
+    <span class="t-tag">Events</span>
+    <h1>Tournaments with prizes</h1>
+    <p>Divisions are free to play. Events are where the prizes are. The <b>Sunday Special</b> runs every Sunday at 12:00 noon (Ghana time). Your entry fee is taken from your wallet when you register, and refunded if you leave before the start or the event is cancelled.</p>
+  </section>
+
+  <div class="stack" id="live"></div>
+  <h2 class="sec-title" id="pastTitle" hidden>Past events</h2>
+  <div class="stack" id="past"></div>
+
+  <footer><span data-credit>Developed &amp; maintained by Appiah Kubi Ishmael</span></footer>
+</div>
+
+<!-- The Camel Engine notice: shown before anybody pays -->
+<dialog id="dlgEngine" class="sheet">
+  <div class="sheet-body">
+    <button class="x" type="button" data-close aria-label="Close">&times;</button>
+    <span class="t-tag">Read before you pay</span>
+    <h2 id="engTitle">Camel Engine notice</h2>
+    <ul class="rules-list">
+      <li>The bracket is always full: <b>16, 32, 64 or 128 places</b>, depending on how many players register.</li>
+      <li>If not enough players register, the empty places are filled by <b>Camel Engine players</b>. They are <b>computers</b>, always shown as &ldquo;Camel Engine &hellip; (computer)&rdquo; in the bracket and in your match.</li>
+      <li>The engines play <b>real games</b>. Nothing is decided in advance. They can win matches and finish in the prize places. Prize money won by an engine is not paid to anybody.</li>
+      <li>Entry fee: <b id="engFee"></b>. If you do not want to play against computers, do not register.</li>
+    </ul>
+    <label class="check"><input type="checkbox" id="engAgree"> I understand and agree that Camel Engine computer players may fill the empty places.</label>
+    <div class="actions"><button class="btn primary big" id="engGo" type="button" disabled>Register and pay</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlgDetail" class="sheet">
+  <div class="sheet-body" id="detailBody"></div>
+</dialog>
+
+<script src="../js/api.js"></script>
+<script src="../js/notify.js"></script>
+<script src="../js/site.js"></script>
+<script src="../js/events.js"></script>
+</body>
+</html>
